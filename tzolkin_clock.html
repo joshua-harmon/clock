@@ -86,7 +86,7 @@ function climRow(label,lo,hi,frac,grad,tick,val,tip){const W=200,X=f=>Math.round
   (tick!=null?'<span style="position:absolute;left:'+(X(tick)-1)+'px;top:-3px;width:2px;height:14px;background:#777"></span>':'')+
   '<span style="position:absolute;left:'+(X(frac)-6)+'px;top:-3px;width:10px;height:10px;border-radius:50%;background:#222;border:2px solid #fff"></span></span>'+
   '<span style="width:50px">'+hi+'</span><span>'+val+'</span></div>'}
-function climBar(){const el=document.getElementById('clim');if(!el)return;if((!CLIM&&!PRCP)||VIEW!='main'||UF=='u2'){el.style.display='none';return}
+function climBar(){const el=document.getElementById('clim');if(!el)return;if((!CLIM&&!PRCP)||VIEW!='main'||UF=='u2'||UF=='u1'){el.style.display='none';return}
  let h='';const md=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
  if(CLIM){const c=CLIM,d=md(new Date(Date.UTC(c.year,0,1+c.i))),f=v=>v.toFixed(1)+' °C',an=c.n!=null?c.v-c.n:null,F=v=>(v-c.min)/(c.max-c.min);
   h+=climRow('Global temperature',f(c.min),f(c.max),F(c.v),'linear-gradient(90deg,#4a7fd0,#e6e0b8,#d0503a)',c.n!=null?F(c.n):null,
@@ -228,7 +228,7 @@ function drawU2Key(J){const sy=symbols(J),L=[[9,'Venus Morning Star'],[10,'Mercu
   for(const q of P){ /* no player symbols here (user); */{const ys=Yb+8+GH*HS*S+8+GH*S+16;g.save();g.strokeStyle=q.here?KINSQ:q.c;g.lineWidth=2.5;g.beginPath();g.moveTo(q.lx,Yb+2);g.lineTo(q.lx,ys+13); /* to the black box (user) */g.stroke();g.restore(); /* under each column its symbol, the size of those in the key above the text field; today's column a small green-framed square (user) */const sx=q.cx-q.w/2+S*(q.N+4+q.gh/2); /* centred under the day glyph (user) */if(q.here){g.save();g.strokeStyle=KINSQ;g.lineWidth=2;g.strokeRect(sx-6.5,ys-6.5,13,13);g.restore()}else if(q.nf){g.save();g.strokeStyle='#8b4513';g.lineWidth=2;g.strokeRect(sx-6.5,ys-6.5,13,13);g.restore()}else sym(sx,ys,7.5,q.t,q.c,sx-10,ys-10)}
    for(const[part,yc,dx]of[['h',Yb+8+GH*HS*S/2,0],['tn',Yb+8+GH*HS*S+8+GH*S/2,0],['tg',Yb+8+GH*HS*S+8+GH*S/2,(q.gh-GH*33/31.425*.84*1.1)/2]]){DGPART=part;g.save();g.translate(q.cx-q.w/2+S*(q.N-(part=='h'?q.nh:q.nt)+dx),yc); /* the day glyph centred under the Haab glyph, the numbers still lined up (user) */g.scale(S,S);dateGlyphs(q.d,0,-GH/2,true,HS);g.restore();DGPART=null}}}}
 let DGPART=null; /* 'h' draws only the Haab part of dateGlyphs, 't' only the Tzolkin part */
-function drawClock(t){if(UF=='u2'&&VIEW=='main'){drawClockU2(t);return}const T=turns(t),jd=t/864e5+2440587.5,SH=-360/52;
+function drawClock(t){if(UF=='u2'&&VIEW=='main'){drawClockU2(t);return}if(UF=='u1'&&VIEW=='main'&&!drawClock.u1){drawClock.u1=1;g.save();g.translate(0,19.56);g.scale(U2K,U2K);g.translate(-37.5,-19.56);try{drawClock(t)}finally{g.restore();drawClock.u1=0}return} /* u1: the whole left box (frame, clock) at the u2 size, four-fifths, flush top-left where the u2 box sits (user) */const T=turns(t),jd=t/864e5+2440587.5,SH=-360/52;
  g.save();g.fillStyle='#fff';g.fillRect(37.5,18.5,620.7,621.6);
  g.translate(CX,CY);g.strokeStyle='#6b4423';g.lineWidth=3.6;g.beginPath();g.arc(0,0,290.8,0,7);g.stroke();
  g.scale(SC,SC);
@@ -495,7 +495,57 @@ function drawBoardU2_(t){const J=jdnOf(t),tk=kin(J),GX=U2G.x,GY=U2G.y,CW2=U2CW,R
   for(let i=0;i<nb;i++){x-=1.7;g.fillRect(x,by,1.7,bh);x-=2.3}
   if(nd){x-=1.6;for(let i=0;i<nd;i++){g.beginPath();g.arc(x,yc+(i-(nd-1)/2)*4.6,1.5,0,7);g.fill()}}}
  g.restore()}
-function drawBoard(t){if(UF=='u2'&&VIEW!='nf'){drawBoardU2(t);return}const J=jdnOf(t),tk=kin(J),n=J-2461310;
+// u1 tzolkin (user): the board on its side, as on u2: 13 rows of 20 days, Haab glyphs with their bar-dots down the left,
+// the day-sign glyphs across the bottom, and the column of 13 constellations laid across the top; no key labels, no side or bottom boxes
+const U1S={BL:(658.18-37.5)*.8,KEYY:24+19.56+(658.18-37.5)*.8+34}; // BL: right edge of the u1 clock box; KEYY: "you are here" under it
+U1S.GX=U1S.BL+20.86+10+49.2; // the Haab bars and dots 10 px inside the left bar, as on u2
+U1S.HC=817.05/13*U2Z; const C13W=89; /* each constellation cut 89 px wide around its ink (the ink sits 8 px left of the strip's middle), so it is centred in its place along the row (user) */ U1S.UP=(1634/13-96)*.5*U2Z+8-4; /* everything but the constellations moved up until the table is 4 px under the lowest ink of any constellation (user) */ /* the constellations one fifth larger, as the board is (user) */U1S.GY=Math.round((22+697-(U1S.HC+8+13*U2RH+6+4.25+2+32.1))/2+U1S.HC+8); // contents centred top to bottom in the box
+let C13X=null; // the constellation strip twice over, so any one of the 13 can be cut out whole
+function drawBoardU1S(t){const J=jdnOf(t),tk=kin(J),GX=U1S.GX,GY0=U1S.GY,GY=U1S.GY-U1S.UP,CW2=U2CW,RH2=U2RH,GW=20*CW2,GH=13*RH2,at=k=>[GX+(k%20)*CW2,GY+(k/20|0)*RH2];
+ const L=U1S.BL+10.43,RB0=GX+GW+10+10.43,DR=innerWidth/Math.min(innerWidth/1535,innerHeight/761),R=RB0+(DR-(RB0+10.43))/5, /* the box stretched right a fifth of the way to the display's right end (user) */
+  A=U1S.BL+20.86+10,s=(R-10.43-A)/(RB0-10.43-A),YC=GY0+GH+7.25+(IMG.glyphs?Math.min((CW2-4)/IMG.glyphs.width,40/(IMG.glyphs.height/20))*IMG.glyphs.height/20:32.1); // everything inside grown by the same proportion, its lower left corner (the leftmost Haab bars, the bottom of the day glyphs) kept where it was (user)
+ const RF=DR-10.43; /* the frame's right side at the right end of the display; the contents keep the size and place set from R (user) */
+ g.fillStyle='#fff';g.fillRect(U1S.BL,1.5,RF+10.43-U1S.BL,721.5);g.save();g.translate(A,YC);g.scale(s,s);g.translate(-A,-YC);
+ // the column of 13 across the top, a fifth larger, rolling smoothly as on "tzolkin": the board's width shows 10 of the 13 at a time, halves at the ends (user)
+ {const im=IMG.s_c13;if(im&&im.width){if(!C13X){C13X=document.createElement('canvas');C13X.width=im.width;C13X.height=2*im.height;const x=C13X.getContext('2d');x.drawImage(im,0,0);x.drawImage(im,0,im.height)}
+  const cday=J-584283+19,e13=-2+Math.floor((J-2461311+kin(2461311)%20)/20),P=im.height/13,k=.5*U2Z,pitch=P*k,LEN=13*pitch,dx=mod(cday+e13,26)/26*LEN,wc=(C13W)*k,hc=U1S.HC,ty=(YC+(22.03-YC)/s+GY)/2-(29+96)/2*k /* the constellations' ink (rows 29 to 96 of each picture) centred between the inside of the top frame and the table (user) */;
+  /* the parts of the end constellations beyond the board's width drawn in gray, as far as the inside of the frame (user) */
+  const XR=A+(DR-10.43-20.86-A)/s; /* the inside of the frame's right side, in the contents' own scale */
+  g.save();g.beginPath();g.rect(U1S.BL+20.86,ty-2,XR-(U1S.BL+20.86),hc+4);g.clip();g.globalAlpha=.3; /* the rest of the 13 in gray, out to the frame on both sides (user) */
+  { /* every one of the 13 shown: those cut by the board's edges finished in gray where they are; those wholly off the board laid out in gray to the right of the row, in order, made smaller if needed to fit before the frame (user) */
+   const pos=[],off=[];let jR=null,xR=GX+GW;
+   for(let i=0;i<13;i++){const xc=GX+mod(dx+i*pitch,LEN),X=Math.abs(xc-LEN-(GX+GW/2))<Math.abs(xc-(GX+GW/2))?xc-LEN:xc;pos[i]=X;
+    const on=X+wc/2>GX&&X-wc/2<GX+GW;if(!on){off.push(i);continue}
+    if(jR==null||X>pos[jR])jR=i;if(X-wc/2<GX||X+wc/2>GX+GW){g.drawImage(C13X,2,mod((i-.5)*P,im.height),C13W,P,X-wc/2,ty,wc,hc);xR=Math.max(xR,X+wc/2)}}
+   off.sort((p,q)=>mod(p-jR,13)-mod(q-jR,13));
+   if(off.length){const gap=6,x0=xR+gap,avail=XR-x0-4,n=off.length,f=Math.min(1,(avail-(n-1)*gap)/(n*wc)),w=wc*f,h=hc*f;
+    off.forEach((i,m)=>g.drawImage(C13X,2,mod((i-.5)*P,im.height),C13W,P,x0+m*(w+gap),ty+(hc-h)/2,w,h))}}
+  g.restore();
+  g.save();g.beginPath();g.rect(GX,ty-2,GW,hc+4);g.clip();
+  for(let i=0;i<13;i++){const xc=GX+mod(dx+i*pitch,LEN),sy=mod((i-.5)*P,im.height);for(const X of[xc,xc-LEN])g.drawImage(C13X,2,sy,C13W,P,X-wc/2,ty,wc,hc)}
+  g.restore()}}
+ g.fillStyle='#000';for(let c=0;c<=20;c++)g.fillRect(GX+c*CW2-.75,GY,1.5,GH);for(let r=0;r<=13;r++)g.fillRect(GX,GY+r*RH2-.75,GW,1.5);
+ g.font=(10.5*U2Z)+'px sans-serif';g.textAlign='left';g.textBaseline='top';
+ for(let k=0;k<260;k++){const[x,y]=at(k);g.fillText(k%13+1,x+2,y+2)}
+ // day signs across the bottom, upright, with the red/blue/green marks between them and the table
+ {const im=IMG.glyphs,gh=im.height/20,sc=Math.min((CW2-4)/im.width,40/gh),w=im.width*sc,h=gh*sc;
+  for(let c=0;c<20;c++){g.fillStyle=['#f00','#00f','#0c0'][c%3];g.fillRect(GX+c*CW2,GY+GH+1,CW2,4.25);g.drawImage(im,0,c*gh,im.width,gh,GX+c*CW2+(CW2-w)/2,GY+GH+7.25,w,h)}}
+ // today's square, the u1 players, the Sun at the Moon's nodes, the New Fire mark
+ const SY=symbols(J).filter((x,i)=>onP('board',SYMB[i]));
+ g.strokeStyle=KINSQ;g.lineWidth=2.5;{const[x,y]=at(tk),Q=Math.min(CW,RH)*.28*1.7;if(SY.some(x=>x[1]!='dia'&&kin(x[0])==tk))g.strokeRect(x+2,y+2,CW2-4,RH2-4);else g.strokeRect(x+CW2/2-Q/2,y+RH2/2-Q/2,Q,Q)}
+ const cnt={},R0=Math.min(CW,RH)*.28;for(const[d,type,col]of SY){const k=kin(d),m=cnt[k]=(cnt[k]||0)+1,[x,y]=at(k);sym(x+CW2/2,y+RH2/2,R0*Math.pow(.72,m-1),type,col,x,y)}
+ if(onP('board','sun')||onP('board','moon'))for(const[d,asc]of sunNodePassages(J)){const[x,y]=at(kin(d));nodeGlyph(x+CW2-8,y+RH2-10,asc,Math.abs(d-J)<=16?'#d00000':'#444',.82)}
+ {const[x,y]=at(60),Q=Math.min(CW,RH)*.28*1.7;g.save();g.strokeStyle='#8b4513';g.lineWidth=2;if(NEWFIRE_NEXT-(J-tk)>=260)g.setLineDash([2,2.5]);g.strokeRect(x+CW2/2-Q/2,y+RH2/2-Q/2,Q,Q);g.restore()}
+ // Haab column, as on u2: the Haab month that begins in each row, with bar-dots for the days of the row left after it begins
+ const seen={},order=[];for(let d=0;d<260;d++)order.push(d);for(let d=-1;d>=-19;d--)order.push(d);
+ for(const d of order){const j=J+d,doy=mod(j-584283+348,365)+1;if(doy>360||(doy-1)%20)continue;const k=kin(j),r=k/20|0;if(r in seen)continue;seen[r]=1;
+  const mo=(doy-1)/20,hm=IMG['h'+mo],gh0=RH2-6,gh=RH2-3,gw0=U2HW(gh),gH=Math.min(gh,gw0*hm.height/hm.width),gw=gw0*1.2,gx=GX-2-gw,yc=GY+r*RH2+RH2/2,gy=yc-gH/2;
+  g.drawImage(hm,gx,gy,gw,gH);g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.6;g.drawImage(hm,gx,gy,gw,gH);g.restore(); /* the Haab glyphs a little darker: the second copy multiplied in, so the grey strokes deepen and the white stays white (user) */
+  const cntE=19-k%20,nb=cntE/5|0,nd=cntE%5,bh=gh0*.8,by=yc-bh/2;let x=gx-3.5;g.fillStyle='#000';
+  for(let i=0;i<nb;i++){x-=1.7;g.fillRect(x,by,1.7,bh);x-=2.3}
+  if(nd){x-=1.6;for(let i=0;i<nd;i++){g.beginPath();g.arc(x,yc+(i-(nd-1)/2)*4.6,1.5,0,7);g.fill()}}}g.restore();
+ const w=RF-L,cx=(L+RF)/2;beam(RF,362.25,721.5,0);beam(L,362.25,721.5,0);beam(cx,11.6,w+21,1);beam(cx,707.6+BOARD_DROP,w+21,1)}
+function drawBoard(t){if(UF=='u2'&&VIEW!='nf'){drawBoardU2(t);return}if(UF=='u1'&&VIEW=='main'){drawBoardU1S(t);return}const J=jdnOf(t),tk=kin(J),n=J-2461310;
  g.fillStyle='#fff';g.fillRect(702,1.5,833,721.5);g.save();g.translate(0,BOARD_DROP); // board contents sit a few px below the top bar, so its top line shows
  // rolling columns: numbers/zodiac and the columns of 12 follow the column of 13 (26-day cycle)
  const cday=J-584283+19,e13=-2+Math.floor((J-2461311+kin(2461311)%20)/20),e12=e13*13/12,SH_=817.05;
@@ -1207,9 +1257,9 @@ function draw(){if(pending)return;climBar();try{yahU2()}catch(e){}const W=innerW
  cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
  g.setTransform(dpr*k,0,0,dpr*k,0,0);g.fillStyle='#fff';g.fillRect(0,0,W/k,H/k);
  const TXV=['text','menu','key','seven','rabbit','bolon'].includes(VIEW);document.getElementById('tx').style.display=TXV?'block':'none';um.style.display=VIEW=='umenu'?'block':'none';sl.style.display=VIEW=='slides'?'block':'none';if(VIEW!='umenu')ssStop();azImg();fcImg();if(VIEW=='umenu'||VIEW=='slides')return;const t=now();if(TXV)return;if(VIEW=='fcross'){drawFC();return}if(VIEW=='nf'){drawNF();return}if(VIEW=='aztec'){drawAztec();return}if(VIEW=='magic'){drawMagic();return}if(VIEW=='819'){draw819(t);return}if(VIEW=='dates'){drawDates(t);return}if(VIEW=='codex'){drawCodex(t);return}g.save();g.translate(0,24);drawClock(t);g.restore();drawBoard(t);if(UF=='u2'&&VIEW!='nf'){yahBox=null}else if(!yahOff){ // u2: no "you are here" button; today is the first line of the key (user)
- g.save();g.font='15px sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillStyle='#000';const Q=.8,qw=CW*Q,qh=RH*Q,tw=g.measureText('you are here').width,gap=10,tot=tw+gap+qw,u2=UF=='u2'&&VIEW!='nf',x0=u2?(10.43*2+599.82*U2K-tot)/2:1356+(154-tot)/2,yc=u2?U2KEYY:BY+BOARD_DROP+(U1YAHR+.5)*RH;g.fillText('you are here',x0,yc);const sx=x0+tw+gap,sy=yc-qh/2;g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(sx,sy,qw,qh);g.strokeStyle=KINSQ;g.lineWidth=2.5*Q;g.strokeRect(sx+2*Q,sy+2*Q,qw-4*Q,qh-4*Q);g.font='13px sans-serif';g.fillStyle='#555';const cw=g.measureText('click me').width;g.fillText('click me',x0+(tw-cw)/2,yc+18);yahBox=[x0-4,sy-4,sx+qw+4,yc+27];g.restore()}else{const Jt=jdnOf(t),w=dateGlyphs(Jt,0,0,false),u2=UF=='u2'&&VIEW!='nf',XC=u2?(10.43*2+599.82*U2K)/2:1433,yc=u2?U2KEYY+13:BY+BOARD_DROP+3.5*RH,gy=yc-31;dateGlyphs(Jt,XC-w/2,gy);g.save();g.font='14px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText(new Date((Jt-2440588)*864e5).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}),XC,gy+26.5+4+8);g.fillText(tzs(Jt),XC,gy+26.5+4+8+17);g.restore()}
+ g.save();g.font='15px sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillStyle='#000';const Q=.8,qw=CW*Q,qh=RH*Q,tw=g.measureText('you are here').width,gap=10,tot=tw+gap+qw,u2=UF=='u2'&&VIEW!='nf',u1s=UF=='u1'&&VIEW=='main',x0=u1s?(U1S.BL-tot)/2:u2?(10.43*2+599.82*U2K-tot)/2:1356+(154-tot)/2,yc=u1s?U1S.KEYY:u2?U2KEYY:BY+BOARD_DROP+(U1YAHR+.5)*RH;g.fillText('you are here',x0,yc);const sx=x0+tw+gap,sy=yc-qh/2;g.strokeStyle='#000';g.lineWidth=1;g.strokeRect(sx,sy,qw,qh);g.strokeStyle=KINSQ;g.lineWidth=2.5*Q;g.strokeRect(sx+2*Q,sy+2*Q,qw-4*Q,qh-4*Q);g.font='13px sans-serif';g.fillStyle='#555';const cw=g.measureText('click me').width;g.fillText('click me',x0+(tw-cw)/2,yc+18);yahBox=[x0-4,sy-4,sx+qw+4,yc+27];g.restore()}else{const Jt=jdnOf(t),w=dateGlyphs(Jt,0,0,false),u2=UF=='u2'&&VIEW!='nf',u1s=UF=='u1'&&VIEW=='main',XC=u1s?U1S.BL/2:u2?(10.43*2+599.82*U2K)/2:1433,yc=u1s?U1S.KEYY+13:u2?U2KEYY+13:BY+BOARD_DROP+3.5*RH,gy=yc-31;dateGlyphs(Jt,XC-w/2,gy);g.save();g.font='14px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText(new Date((Jt-2440588)*864e5).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}),XC,gy+26.5+4+8);g.fillText(tzs(Jt),XC,gy+26.5+4+8+17);g.restore()}
  if(UF=='u2')drawU2Key(jdnOf(t));
- g.fillStyle='#6f9a78';g.font='17px sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(UF=='u2'?'THE TZOLKIN TODAY   ·   U2: inner planets':'THE TZOLKIN TODAY'+ufTag(),UF=='u2'?16:40,21);
+ g.fillStyle='#6f9a78';g.font='17px sans-serif';g.textAlign='left';g.textBaseline='middle';g.fillText(UF=='u2'?'THE TZOLKIN TODAY   ·   U2: inner planets':UF=='u1'?ufTag().replace(/^\s*·\s*/,''):'THE TZOLKIN TODAY'+ufTag(),UF=='u2'?16:40,21); /* u1: no THE TZOLKIN TODAY (user) */
  if(UF!='u2'||VIEW=='nf'){g.save();g.fillStyle='#000';g.font='15px sans-serif';g.textAlign='left';g.textBaseline='middle';g.strokeStyle='#8b4513';g.lineWidth=2;g.strokeRect(722,737,16,8);g.fillText('Start of New Calendar',746,741);const nc=NEWFIRE_NEXT;g.fillText(haabs(nc)+' '+tzs(nc)+'     '+new Date((nc-2440588)*864e5).toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'short',day:'numeric',year:'numeric'}),916,741);g.restore()} // moved under the board's bottom border (user)
 
 }
